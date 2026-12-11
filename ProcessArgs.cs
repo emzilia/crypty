@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 
+public enum KeyType { Password, KeyFile}
+
 public static class ProcessArgs
 {
     const string help =
@@ -44,7 +46,7 @@ Directories are archived with zip or tar before encryption.
         string operand = args[0];
         string fileName = args[1];
 
-		if (!File.Exists(fileName)) {
+		if (!File.Exists(fileName) && !Directory.Exists(fileName)) {
 			Console.Error.WriteLine("Error: Unable to load file");
 			return 1;
 		}
@@ -57,19 +59,19 @@ Directories are archived with zip or tar before encryption.
             {
                 case "-ek":
                 case "--encrypt-key":
-                    Encrypt.EncryptKey(fileName);
+                    Encrypt.Encryption(fileName, KeyType.KeyFile);
                     break;
                 case "-e":
                 case "--encrypt":
-                    Encrypt.EncryptPass(fileName);
+                    Encrypt.Encryption(fileName, KeyType.Password);
                     break;
                 case "-dk":
                 case "--decrypt-key":
-                    Decrypt.DecryptKey(fileName);
+                    Decrypt.Decryption(fileName, KeyType.KeyFile);
                     break;
                 case "-d":
                 case "--decrypt":
-                    Decrypt.DecryptPass(fileName);
+                    Decrypt.Decryption(fileName, KeyType.Password);
                     break;
                 case "-h":
                 case "--hash":

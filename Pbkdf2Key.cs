@@ -3,13 +3,13 @@ using System.Security.Cryptography;
 
 public static class Pbkdf2Key
 {
-	const int keySize = 32;
-	const int saltSize = 16;
+	const int KeySize = 32;
+	const int SaltSize = 16;
 	
 	public static (byte[], byte[]) Create(byte[]? salt = null)
 	{
 		if (salt is null) {
-			salt = new byte[saltSize];
+			salt = new byte[SaltSize];
 			using RandomNumberGenerator rng = RandomNumberGenerator.Create();
 			rng.GetBytes(salt);
 		}
@@ -33,7 +33,7 @@ public static class Pbkdf2Key
 
 		pwd = pwd.Remove(0);
 
-		byte[] key = Rfc2898DeriveBytes.Pbkdf2(pwdBytes, salt, 100000, HashAlgorithmName.SHA3_256, keySize);
+		byte[] key = Rfc2898DeriveBytes.Pbkdf2(pwdBytes, salt, 100000, HashAlgorithmName.SHA3_256, KeySize);
 
 		return (key, salt);
 	}
