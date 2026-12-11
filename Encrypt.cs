@@ -1,34 +1,28 @@
-﻿using System.Text;
-using System.Formats.Tar;
+﻿using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 
-class Encrypt
+public static class Encrypt
 {
 	const int keySize = 32;
 	const int saltSize = 16; 
 
 	private static string CreateArchiveIfDir(string fileName)
 	{
-		if (File.Exists(fileName)) {
-			return fileName;
-		} else if (Directory.Exists(fileName)) {
-				if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-					ZipFile.CreateFromDirectory(fileName, fileName + ".zip");
-					fileName = fileName + ".zip";
-				} else {
-					TarFile.CreateFromDirectory(fileName, fileName + ".tar", false);
-					fileName = fileName + ".tar";
-				}
-				return fileName;
-		} else {
-			Console.Error.WriteLine("Error: Invalid file / Directory");
-			Environment.Exit(1);
-			return fileName;
+		if (Directory.Exists(fileName)) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+				ZipFile.CreateFromDirectory(fileName, fileName + ".zip");
+				fileName = fileName + ".zip";
+			} else {
+				TarFile.CreateFromDirectory(fileName, fileName + ".tar", false);
+				fileName = fileName + ".tar";
+			}
 		}
-	}
 
+		return fileName;
+	}
+	
 	public static void EncryptKey(string fileName)
 	{
 		string keyPath = Path.Combine(Directory.GetCurrentDirectory(), "key");
@@ -62,42 +56,10 @@ class Encrypt
 		File.AppendAllBytes(ciphertextPath, tag);
 
 		if (File.Exists(ciphertextPath) == true) {
-			if (ciphertextPath.Contains(".zip") || ciphertextPath.Contains (".tar")) {
+			if (ciphertextPath.Contains(".zip") || ciphertextPath.Contains(".tar")) {
 				if (File.Exists(plaintextPath)) File.Delete(plaintextPath);
 			}
 		}
-
-		Environment.Exit(0);
-	}
-
-	private static (byte[], byte[]) CreatePbkdf2Key()
-	{
-		string pwd = "";
-		ConsoleKeyInfo enteredKey;
-
-		Console.Write("Enter file password: ");
-		while ((enteredKey = Console.ReadKey(true)).Key != ConsoleKey.Enter) {
-			if (enteredKey.Key == ConsoleKey.Backspace && pwd.Length > 0) {
-				pwd = pwd.Remove(pwd.Length - 1);
-				Console.Write("\b \b");
-			} else if (enteredKey.Key != ConsoleKey.Backspace) {
-				pwd += enteredKey.KeyChar;
-				Console.Write("*");
-			}
-		}
-		Console.WriteLine();
-
-		byte[] pwdBytes = Encoding.Unicode.GetBytes(pwd);
-
-		pwd = pwd.Remove(0);
-
-		byte[] salt = new byte[saltSize];
-		using RandomNumberGenerator rng = RandomNumberGenerator.Create();
-		rng.GetBytes(salt);
-
-		byte[] key = Rfc2898DeriveBytes.Pbkdf2(pwdBytes, salt, 100000, HashAlgorithmName.SHA3_256, keySize);
-
-		return (key, salt);
 	}
 
 	public static void EncryptPass(string fileName)
@@ -105,7 +67,7 @@ class Encrypt
 		string plaintextPath = CreateArchiveIfDir(fileName);
 		string ciphertextPath = plaintextPath + ".enc";
 
-		(byte[] key, byte[] salt) kdf = CreatePbkdf2Key();
+		(byte[] key, byte[] salt) kdf = Pbkdf2Key.Create();
 
 		using var aes = new AesGcm(kdf.key, AesGcm.TagByteSizes.MaxSize);
 
@@ -126,12 +88,9 @@ class Encrypt
 		File.AppendAllBytes(ciphertextPath, tag);
 
 		if (File.Exists(ciphertextPath) == true) {
-			if (ciphertextPath.Contains(".zip") || ciphertextPath.Contains (".tar")) {
+			if (ciphertextPath.Contains(".zip") || ciphertextPath.Contains(".tar")) {
 				if (File.Exists(plaintextPath)) File.Delete(plaintextPath);
 			}
 		}
-
-		Environment.Exit(0);
 	}
-	
 }

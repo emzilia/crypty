@@ -1,16 +1,15 @@
-﻿using System.Text;
-using System.Formats.Tar;
+﻿using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 
-class Decrypt
+public static class Decrypt
 {
 	const int MaxTagAndNonceSize = 28;
 	const int keySize = 32;
 	const int saltSize = 16;
 
-	public static void ExtractArchive(string fileName)
+	private static void ExtractArchive(string fileName)
 	{
 		if (fileName.Contains(".zip") || fileName.Contains(".tar")) {
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -30,11 +29,6 @@ class Decrypt
 		string decryptPath = Path.Combine(Directory.GetCurrentDirectory(), fileName.Replace(".enc", ".dec"));
 
 		string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-
-		if (!File.Exists(filePath)) {
-			Console.Error.WriteLine("Error: Unable to load file for decryption");
-			Environment.Exit(1);
-		}
 
 		byte[] ciphertext = File.ReadAllBytes(filePath);
 
@@ -70,50 +64,18 @@ class Decrypt
 		ExtractArchive(fileName);
 	}
 
-	private static (byte[], byte[]) CreatePbkdf2Key(byte[] salt)
-	{
-		string pwd = "";
-		ConsoleKeyInfo enteredKey;
-
-		Console.Write("Enter file password: ");
-		while ((enteredKey = Console.ReadKey(true)).Key != ConsoleKey.Enter) {
-			if (enteredKey.Key == ConsoleKey.Backspace && pwd.Length > 0) {
-				pwd = pwd.Remove(pwd.Length - 1);
-				Console.Write("\b \b");
-			} else {
-				pwd += enteredKey.KeyChar;
-				Console.Write("*");
-			}
-		}
-		Console.WriteLine();
-
-		byte[] pwdBytes = Encoding.Unicode.GetBytes(pwd);
-
-		pwd = pwd.Remove(0);
-
-		byte[] key = Rfc2898DeriveBytes.Pbkdf2(pwdBytes, salt, 100000, HashAlgorithmName.SHA3_256, keySize);
-
-		return (key, salt);
-	}
-
-
 	public static void DecryptPass(string fileName)
 	{
 		string decryptPath = Path.Combine(Directory.GetCurrentDirectory(), fileName.Replace(".enc", ".dec"));
 
 		string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
 
-		if (!File.Exists(filePath)) {
-			Console.Error.WriteLine("Error: Unable to load file for decryption");
-			Environment.Exit(1);
-		}
-
 		byte[] ciphertext = File.ReadAllBytes(filePath);
 
 		byte[] salt = new byte[saltSize];
 		Array.Copy(ciphertext, 0, salt, 0, saltSize);
 
-		(byte[] key, byte[] salt) kdf = CreatePbkdf2Key(salt);
+		(byte[] key, byte[] salt) kdf = Pbkdf2Key.Create(salt);
 
 		byte[] nonce = new byte[AesGcm.NonceByteSizes.MaxSize];
 		Array.Copy(ciphertext, saltSize, nonce, 0, AesGcm.NonceByteSizes.MaxSize);
