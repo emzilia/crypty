@@ -46,10 +46,16 @@ Directories are archived with zip or tar before encryption.
         string operand = args[0];
         string fileName = args[1];
 
-		if (!File.Exists(fileName) && !Directory.Exists(fileName)) {
+		bool isDir = false;
+
+		 if (Directory.Exists(fileName)) {
+			 isDir = true;
+		 } else if (File.Exists(fileName)) {
+			 isDir = false;
+		 } else {
 			Console.Error.WriteLine("Error: Unable to load file");
 			return 1;
-		}
+		 }
 
         if (CheckCryptoSupport(operand) != 0) return 1;
 
@@ -59,11 +65,11 @@ Directories are archived with zip or tar before encryption.
             {
                 case "-ek":
                 case "--encrypt-key":
-                    Encrypt.Encryption(fileName, KeyType.KeyFile);
+                    Encrypt.Encryption(fileName, KeyType.KeyFile, isDir);
                     break;
                 case "-e":
                 case "--encrypt":
-                    Encrypt.Encryption(fileName, KeyType.Password);
+                    Encrypt.Encryption(fileName, KeyType.Password, isDir);
                     break;
                 case "-dk":
                 case "--decrypt-key":

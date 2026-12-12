@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="crypty.tests/crypty.tests.csproj" />
+  <Project Path="crypty/crypty.csproj" />
+</Solution>

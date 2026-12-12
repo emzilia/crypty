@@ -10,20 +10,17 @@ public static class Encrypt
 
 	private static string CreateArchiveIfDir(string fileName)
 	{
-		if (Directory.Exists(fileName)) {
-			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-				ZipFile.CreateFromDirectory(fileName, fileName + ".zip");
-				fileName = fileName + ".zip";
-			} else {
-				TarFile.CreateFromDirectory(fileName, fileName + ".tar", false);
-				fileName = fileName + ".tar";
-			}
+		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+			ZipFile.CreateFromDirectory(fileName, fileName + ".zip");
+			fileName = fileName + ".zip";
+		} else {
+			TarFile.CreateFromDirectory(fileName, fileName + ".tar", false);
+			fileName = fileName + ".tar";
 		}
-
 		return fileName;
 	}
 	
-	public static void Encryption(string fileName, KeyType keyType)
+	public static void Encryption(string fileName, KeyType keyType, bool isDir)
 	{
 		string keyPath;
 		(byte[] key, byte[] salt) keySalt;
@@ -42,7 +39,8 @@ public static class Encrypt
 			keySalt = Pbkdf2Key.Create();
 		}
 		
-		string plaintextPath = CreateArchiveIfDir(fileName);
+		string plaintextPath = fileName;
+		if (isDir) CreateArchiveIfDir(fileName);
 		string ciphertextPath = plaintextPath + ".enc";
 
 		using var aes = new AesGcm(keySalt.key, AesGcm.TagByteSizes.MaxSize);
